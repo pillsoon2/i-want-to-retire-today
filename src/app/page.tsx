@@ -13,6 +13,7 @@ export default function Home() {
   const [step, setStep] = useState<Step>("form");
   const [result, setResult] = useState<RetirementResult | null>(null);
   const [targetAge, setTargetAge] = useState<number>(0);
+  const [lastFormData, setLastFormData] = useState<FormData | undefined>(undefined);
   const region: Region = "us";
 
   const handleSubmit = (data: FormData) => {
@@ -24,6 +25,7 @@ export default function Home() {
       monthlyExpenses: data.monthlyExpenses,
     });
 
+    setLastFormData(data);
     setTargetAge(data.retirementAge);
     setResult(calculatedResult);
     setStep("result");
@@ -31,7 +33,6 @@ export default function Home() {
 
   const handleReset = () => {
     setResult(null);
-    setTargetAge(0);
     setStep("form");
   };
 
@@ -57,7 +58,7 @@ export default function Home() {
               <p className="text-gray-400">{texts.subtitle}</p>
             </motion.div>
 
-            <RetirementForm region={region} onSubmit={handleSubmit} />
+            <RetirementForm region={region} onSubmit={handleSubmit} initialValues={lastFormData} />
           </motion.div>
         )}
 

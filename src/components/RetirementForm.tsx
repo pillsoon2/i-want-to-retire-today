@@ -15,9 +15,10 @@ export interface FormData {
 interface RetirementFormProps {
   region: Region;
   onSubmit: (data: FormData) => void;
+  initialValues?: FormData;
 }
 
-export default function RetirementForm({ region, onSubmit }: RetirementFormProps) {
+export default function RetirementForm({ region, onSubmit, initialValues }: RetirementFormProps) {
   const config = regions[region];
   const texts = getTexts(region);
 
@@ -31,13 +32,13 @@ export default function RetirementForm({ region, onSubmit }: RetirementFormProps
     { key: "monthlyExpenses", label: config.labels.monthlyExpenses, unit: config.unitLabel, isAge: false },
   ] as const;
 
-  const [values, setValues] = useState<Record<string, string>>({
-    currentAge: "",
-    retirementAge: "",
-    currentSavings: "",
-    monthlyContribution: "",
-    monthlyExpenses: "",
-  });
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    currentAge: initialValues?.currentAge?.toString() ?? "",
+    retirementAge: initialValues?.retirementAge?.toString() ?? "",
+    currentSavings: initialValues?.currentSavings?.toString() ?? "",
+    monthlyContribution: initialValues?.monthlyContribution?.toString() ?? "",
+    monthlyExpenses: initialValues?.monthlyExpenses?.toString() ?? "",
+  }));
 
   const handleChange = (key: string, value: string) => {
     const numericValue = value.replace(/[^0-9]/g, "");
