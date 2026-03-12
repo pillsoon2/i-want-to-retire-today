@@ -1,20 +1,53 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { RetirementResult, ANNUAL_RETURN, SAFE_WITHDRAWAL_RATE } from "@/lib/calculator";
+import { RetirementResult } from "@/lib/calculator";
 import { Region, formatMoney, getTexts } from "@/lib/region";
 
 interface Props {
   result: RetirementResult;
   targetAge: number;
   region: Region;
+  annualReturn: number;
+  withdrawalRate: number;
   onReset: () => void;
+  onAssumptionsChange: (annualReturn: number, withdrawalRate: number) => void;
 }
 
-export default function RetirementResultView({ result, targetAge, region, onReset }: Props) {
+export default function RetirementResultView({
+  result,
+  targetAge,
+  region,
+  annualReturn,
+  withdrawalRate,
+  onReset,
+  onAssumptionsChange
+}: Props) {
   const { canRetire, actualRetirementAge, gapPercentage, yearsOfMoney, projectedSavings, suggestions } = result;
   const texts = getTexts(region);
   const t = texts.messages;
+
+  const [editingReturn, setEditingReturn] = useState(false);
+  const [editingWithdrawal, setEditingWithdrawal] = useState(false);
+  const [tempReturn, setTempReturn] = useState((annualReturn * 100).toString());
+  const [tempWithdrawal, setTempWithdrawal] = useState((withdrawalRate * 100).toString());
+
+  const handleReturnSubmit = () => {
+    const value = parseFloat(tempReturn);
+    if (!isNaN(value) && value > 0 && value <= 30) {
+      onAssumptionsChange(value / 100, withdrawalRate);
+    }
+    setEditingReturn(false);
+  };
+
+  const handleWithdrawalSubmit = () => {
+    const value = parseFloat(tempWithdrawal);
+    if (!isNaN(value) && value > 0 && value <= 20) {
+      onAssumptionsChange(annualReturn, value / 100);
+    }
+    setEditingWithdrawal(false);
+  };
 
   const barPercentage = Math.min(gapPercentage, 100);
 
@@ -87,14 +120,14 @@ export default function RetirementResultView({ result, targetAge, region, onRese
             <p>
               {region === "kr"
                 ? <>{targetAge}세에 목표 달성</>
-                : <>You reach your goal at {targetAge}</>
+                : <>You may be able to retire at <span className="text-white font-semibold">{targetAge}</span> if your assumptions hold.</>
               }
             </p>
           ) : (
             <p>
               {region === "kr"
                 ? <>이 속도로 가면, <span className="text-white font-semibold">{actualRetirementAge}세</span>에 목표 달성 <span className="text-gray-500">(목표: {targetAge}세)</span></>
-                : <>At this pace, age <span className="text-white font-semibold">{actualRetirementAge}</span> <span className="text-gray-500">(Target: {targetAge})</span></>
+                : <>At this pace, you may reach your goal at <span className="text-white font-semibold">{actualRetirementAge}</span> — <span className="text-gray-500">{actualRetirementAge - targetAge} years later than planned.</span></>
               }
             </p>
           )}
@@ -175,8 +208,8 @@ export default function RetirementResultView({ result, targetAge, region, onRese
         {/* 필요 금액 비교 설명 */}
         <p className="text-gray-500 text-xs">
           {region === "kr"
-            ? `= 월 ${formatMoney(Math.round(result.requiredSavings * SAFE_WITHDRAWAL_RATE / 12), region)} × ${Math.round(1 / SAFE_WITHDRAWAL_RATE)}년`
-            : `= ${formatMoney(Math.round(result.requiredSavings * SAFE_WITHDRAWAL_RATE / 12), region)}/mo for ${Math.round(1 / SAFE_WITHDRAWAL_RATE)} years`
+            ? `= 월 ${formatMoney(Math.round(result.requiredSavings * withdrawalRate / 12), region)} × ${Math.round(1 / withdrawalRate)}년`
+            : `= ${formatMoney(Math.round(result.requiredSavings * withdrawalRate / 12), region)}/mo for ${Math.round(1 / withdrawalRate)} years`
           }
         </p>
       </motion.div>
@@ -214,18 +247,79 @@ export default function RetirementResultView({ result, targetAge, region, onRese
         </button>
       </motion.div>
 
-      {/* 가정값 표시 */}
+      {/* 가정값 표시 - 클릭하여 수정 가능 */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.8 }}
         className="text-xs text-gray-600"
       >
-        {region === "kr"
-          ? `연 ${ANNUAL_RETURN * 100}% 수익률 · ${SAFE_WITHDRAWAL_RATE * 100}% 인출률 가정`
-          : `Assumed ${ANNUAL_RETURN * 100}% annual return · ${SAFE_WITHDRAWAL_RATE * 100}% withdrawal rate`
-        }
+        {region === "kr" ? "연 " : "Assumed "}
+        {editingReturn ? (
+          <input
+            type="number"
+            value={tempReturn}
+            onChange={(e) => setTempReturn(e.target.value)}
+            onBlur={handleReturnSubmit}
+            onKeyDown={(e) => e.key === "Enter" && handleReturnSubmit()}
+            className="w-12 bg-gray-800 text-white text-center rounded px-1 py-0.5 outline-none"
+            autoFocus
+            min="1"
+            max="30"
+            step="0.5"
+          />
+        ) : (
+          <button
+            onClick={() => {
+              setTempReturn(parseFloat((annualReturn * 100).toFixed(2)).toString());
+              setEditingReturn(true);
+            }}
+            className="text-gray-400 hover:text-white underline underline-offset-2 transition-colors"
+          >
+            {parseFloat((annualReturn * 100).toFixed(2))}%
+          </button>
+        )}
+        {region === "kr" ? " 수익률 · " : " annual return · "}
+        {editingWithdrawal ? (
+          <input
+            type="number"
+            value={tempWithdrawal}
+            onChange={(e) => setTempWithdrawal(e.target.value)}
+            onBlur={handleWithdrawalSubmit}
+            onKeyDown={(e) => e.key === "Enter" && handleWithdrawalSubmit()}
+            className="w-12 bg-gray-800 text-white text-center rounded px-1 py-0.5 outline-none"
+            autoFocus
+            min="1"
+            max="20"
+            step="0.5"
+          />
+        ) : (
+          <button
+            onClick={() => {
+              setTempWithdrawal(parseFloat((withdrawalRate * 100).toFixed(2)).toString());
+              setEditingWithdrawal(true);
+            }}
+            className="text-gray-400 hover:text-white underline underline-offset-2 transition-colors"
+          >
+            {parseFloat((withdrawalRate * 100).toFixed(2))}%
+          </button>
+        )}
+        {region === "kr" ? " 인출률 가정" : " withdrawal rate"}
       </motion.div>
+
+      {/* 가정값 면책 */}
+      {region !== "kr" && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 2.0 }}
+          className="text-xs text-gray-700 mt-4 leading-relaxed"
+        >
+          Assumes long-term compound growth at a constant rate. Uses a retirement target based on annual
+          spending × {Math.round(1 / withdrawalRate)} (the {Math.round(withdrawalRate * 100)}% rule). Does
+          not include taxes, Social Security, healthcare, or sequence-of-returns risk.
+        </motion.p>
+      )}
     </div>
   );
 }

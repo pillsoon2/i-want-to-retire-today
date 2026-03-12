@@ -9,8 +9,15 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "I Want To Retire Today",
-  description: "Five numbers. One honest answer.",
+  title: "FIRE Calculator: Can I Retire Early? | I Want To Retire Today",
+  description:
+    "Estimate your FIRE date with a simple early retirement calculator. Enter 5 numbers to see when you can retire and how much faster extra savings could get you there.",
+  openGraph: {
+    title: "FIRE Calculator: Can I Retire Early? | I Want To Retire Today",
+    description:
+      "Estimate your FIRE date with a simple early retirement calculator. Enter 5 numbers to see when you can retire and how much faster extra savings could get you there.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
